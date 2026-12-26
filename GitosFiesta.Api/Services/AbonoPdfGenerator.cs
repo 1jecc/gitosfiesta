@@ -82,7 +82,7 @@ public sealed class AbonoPdfGenerator
                     });
                 });
 
-                page.Content().TranslateY(-18).Column(col =>
+                page.Content().TranslateY(-48).Column(col =>
                 {
                     col.Spacing(14);
 
