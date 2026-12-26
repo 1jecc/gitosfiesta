@@ -42,9 +42,9 @@ public sealed class ContratoPdfGenerator
                 }
 
                 // Encabezado: Logo grande a la izquierda + Folio a la derecha
-                page.Header().PaddingBottom(4).Row(row =>
+                page.Header().PaddingBottom(0).Row(row =>
                 {
-                    row.RelativeItem().AlignLeft().AlignMiddle().Element(el =>
+                    row.RelativeItem().AlignLeft().AlignTop().Element(el =>
                     {
                         if (logo is not null)
                             el.Width(360f).Height(250f).Image(logo).FitArea();
