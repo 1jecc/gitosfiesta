@@ -13,4 +13,5 @@ public sealed class AbonoPdfRequest
     public decimal Monto { get; set; }
     public decimal SaldoAnterior { get; set; }
     public string? MetodoPago { get; set; }
+    public string? LogoBase64 { get; set; }
 }

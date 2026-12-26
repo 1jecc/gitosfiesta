@@ -20,6 +20,7 @@ public sealed class AbonoPdfGenerator
     {
         var saldoActual = Math.Max(0m, data.SaldoAnterior - data.Monto);
         var culture = new CultureInfo("es-MX");
+        byte[]? logo = Decode(data.LogoBase64);
 
         return Document.Create(document =>
         {
@@ -39,16 +40,20 @@ public sealed class AbonoPdfGenerator
                 {
                     row.RelativeItem().AlignLeft().AlignMiddle().Column(left =>
                     {
-                        left.Item().Text("GITOS FIESTA")
-                            .FontSize(22)
-                            .ExtraBold()
-                            .FontColor(TealAccent);
-                        left.Item().PaddingTop(2).Text($"Evento: {data.TipoEvento ?? "-"}")
+                        if (logo is not null)
+                            left.Item().MaxHeight(72).MaxWidth(210).Image(logo).FitArea();
+                        else
+                            left.Item().Text("GITOS FIESTA")
+                                .FontSize(22)
+                                .ExtraBold()
+                                .FontColor(TealAccent);
+
+                        left.Item().PaddingTop(4).Text($"Evento: {data.TipoEvento ?? "-"}")
                             .FontSize(9.5f)
                             .FontColor(TextMuted);
                     });
 
-                    row.AutoItem().AlignRight().Column(right =>
+                    row.AutoItem().PaddingLeft(12).AlignRight().Column(right =>
                     {
                         right.Item().AlignRight().Text("COMPROBANTE DE ABONO")
                             .FontSize(15)
@@ -195,4 +200,19 @@ public sealed class AbonoPdfGenerator
 
     private static string FormatMoney(decimal amount, CultureInfo culture) =>
         amount.ToString("C2", culture);
+
+    private static byte[]? Decode(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+            return null;
+        try
+        {
+            var base64 = value.Contains(',') ? value[(value.IndexOf(',') + 1)..] : value;
+            return Convert.FromBase64String(base64);
+        }
+        catch
+        {
+            return null;
+        }
+    }
 }
