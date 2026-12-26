@@ -42,7 +42,7 @@ public sealed class ContratoPdfGenerator
                 }
 
                 // Encabezado: Logo grande a la izquierda + Folio a la derecha
-                page.Header().PaddingBottom(0).TranslateY(-48).Row(row =>
+                page.Header().PaddingBottom(0).Row(row =>
                 {
                     row.RelativeItem().AlignLeft().AlignTop().Element(el =>
                     {
@@ -66,8 +66,8 @@ public sealed class ContratoPdfGenerator
                         });
                 });
 
-                // Cuerpo del contrato en flujo normal (sin traslapes)
-                page.Content().Column(col =>
+                // Cuerpo del contrato desplazado hacia arriba bajo el logo
+                page.Content().TranslateY(-48).Column(col =>
                 {
                     col.Spacing(3.5f);
 
@@ -151,7 +151,6 @@ public sealed class ContratoPdfGenerator
             });
         }).GeneratePdf();
     }
-
     private static void SingleLine(ColumnDescriptor col, string label, string? value, float labelWidth)
     {
         col.Item().Row(row =>
