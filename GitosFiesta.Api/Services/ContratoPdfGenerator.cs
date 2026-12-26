@@ -47,7 +47,7 @@ public sealed class ContratoPdfGenerator
                     row.RelativeItem().AlignLeft().AlignMiddle().Element(el =>
                     {
                         if (logo is not null)
-                            el.MaxWidth(390).MaxHeight(145).Image(logo).FitArea();
+                            el.Width(360f).Height(250f).Image(logo).FitArea();
                         else
                             el.Text("GITOS FIESTA").FontSize(24).Bold().FontColor("#A000A0");
                     });

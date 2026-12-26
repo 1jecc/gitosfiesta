@@ -37,6 +37,8 @@ public sealed class ContratoApiService
 
     public async Task<byte[]> GenerarPdfAsync(EventoModel evento, IEnumerable<MiscModel> terminos, string? firmaBase64)
     {
+        var logoBase64 = await LeerRecursoBase64Async("imagen3.png");
+
         var request = new ContratoPdfRequest
         {
             EventoId = evento.Id,
@@ -55,8 +57,8 @@ public sealed class ContratoApiService
             Promocion = evento.promocion,
             Observaciones = evento.observaciones,
             FirmaBase64 = firmaBase64,
-            LogoBase64 = await LeerRecursoBase64Async("imagen3.png"),
-            WatermarkBase64 = await LeerRecursoBase64Async("imagen3.png"),
+            LogoBase64 = logoBase64,
+            WatermarkBase64 = logoBase64,
             Terminos = terminos.Select(x => $"{x.value1}.- {x.value2}").ToList()
         };
 
@@ -85,6 +87,8 @@ public sealed class ContratoApiService
         AbonoModel abono,
         decimal saldoAnterior)
     {
+        var logoBase64 = await LeerRecursoBase64Async("imagen3.png");
+
         var request = new
         {
             EventoId = evento.Id,
@@ -97,7 +101,8 @@ public sealed class ContratoApiService
             FechaPago = abono.FechaPago,
             Monto = abono.Monto,
             SaldoAnterior = saldoAnterior,
-            MetodoPago = abono.MetodoPago
+            MetodoPago = abono.MetodoPago,
+            LogoBase64 = logoBase64
         };
 
         using var response = await _httpClient.PostAsJsonAsync(
