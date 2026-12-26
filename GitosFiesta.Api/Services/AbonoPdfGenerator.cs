@@ -41,7 +41,7 @@ public sealed class AbonoPdfGenerator
                     row.RelativeItem().AlignLeft().AlignMiddle().Column(left =>
                     {
                         if (logo is not null)
-                            left.Item().MaxHeight(72).MaxWidth(210).Image(logo).FitArea();
+                            left.Item().Width(180).Image(logo).FitArea();
                         else
                             left.Item().Text("GITOS FIESTA")
                                 .FontSize(22)
