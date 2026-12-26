@@ -36,7 +36,7 @@ public sealed class AbonoPdfGenerator
                     .FontSize(10.5f)
                     .FontColor(TextPrimary));
 
-                page.Header().PaddingBottom(14).Row(row =>
+                page.Header().PaddingBottom(6).Row(row =>
                 {
                     row.RelativeItem().AlignLeft().AlignMiddle().Column(left =>
                     {
@@ -82,7 +82,7 @@ public sealed class AbonoPdfGenerator
                     });
                 });
 
-                page.Content().Column(col =>
+                page.Content().TranslateY(-18).Column(col =>
                 {
                     col.Spacing(14);
 
