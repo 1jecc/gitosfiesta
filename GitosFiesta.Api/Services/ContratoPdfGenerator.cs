@@ -18,13 +18,13 @@ public sealed class ContratoPdfGenerator
             document.Page(page =>
             {
                 page.Size(PageSizes.Letter);
-                page.MarginTop(14);
-                page.MarginBottom(12);
+                page.MarginTop(12);
+                page.MarginBottom(10);
                 page.MarginLeft(18);
                 page.MarginRight(18);
                 page.PageColor(Colors.White);
                 page.DefaultTextStyle(style => style
-                    .FontSize(10.5f)
+                    .FontSize(10.2f)
                     .FontColor("#0F172A"));
 
                 // Marca de agua centrada y suave detrás de todo
@@ -41,35 +41,35 @@ public sealed class ContratoPdfGenerator
                         }));
                 }
 
-                // Encabezado: Logo a la izquierda + Folio a la derecha
-                page.Header().PaddingBottom(8).Row(row =>
+                // Encabezado: Logo grande a la izquierda + Folio a la derecha
+                page.Header().PaddingBottom(6).Row(row =>
                 {
                     row.RelativeItem().AlignLeft().AlignMiddle().Element(el =>
                     {
                         if (logo is not null)
-                            el.MaxHeight(68).MaxWidth(240).Image(logo).FitArea();
+                            el.Width(320).Height(120).Image(logo).FitArea();
                         else
-                            el.Text("GITOS FIESTA").FontSize(20).Bold().FontColor("#A000A0");
+                            el.Text("GITOS FIESTA").FontSize(22).Bold().FontColor("#A000A0");
                     });
 
-                    row.AutoItem().AlignRight().AlignTop().Border(1.5f)
+                    row.AutoItem().PaddingLeft(10).AlignRight().AlignTop().Border(1.5f)
                         .BorderColor("#CBD5E1")
                         .CornerRadius(10)
                         .Background(Colors.White)
-                        .PaddingHorizontal(14)
-                        .PaddingVertical(6)
+                        .PaddingHorizontal(12)
+                        .PaddingVertical(5)
                         .Column(folio =>
                         {
-                            folio.Item().Text("Folio:").FontSize(10.5f).Bold().FontColor("#1E293B");
+                            folio.Item().Text("Folio:").FontSize(10).Bold().FontColor("#1E293B");
                             folio.Item().Text(data.Folio ?? $"#{data.EventoId}")
-                                .FontSize(14).Bold().FontColor("#EC4899");
+                                .FontSize(13.5f).Bold().FontColor("#EC4899");
                         });
                 });
 
                 // Cuerpo del contrato en flujo normal (sin traslapes)
                 page.Content().Column(col =>
                 {
-                    col.Spacing(5);
+                    col.Spacing(4);
 
                     // Fecha de contrato
                     SingleLine(col, "Fecha de contrato", data.FechaContrato.ToString("dd/MM/yyyy HH:mm"), labelWidth: 118);
@@ -100,46 +100,46 @@ public sealed class ContratoPdfGenerator
                     SingleLine(col, "Promoción", data.Promocion, labelWidth: 74);
 
                     // Observaciones con renglones
-                    col.Item().PaddingTop(3).Column(obs =>
+                    col.Item().PaddingTop(2).Column(obs =>
                     {
-                        obs.Item().Text("OBSERVACIONES:").FontSize(10.5f).Bold();
-                        obs.Item().PaddingTop(2).Border(1).BorderColor("#1E293B").Padding(6).Column(box =>
+                        obs.Item().Text("OBSERVACIONES:").FontSize(10.2f).Bold();
+                        obs.Item().PaddingTop(2).Border(1).BorderColor("#1E293B").Padding(5).Column(box =>
                         {
-                            box.Item().MinHeight(34).Text(data.Observaciones ?? string.Empty).FontSize(10);
+                            box.Item().MinHeight(28).Text(data.Observaciones ?? string.Empty).FontSize(9.8f);
                         });
                     });
 
                     // Términos y condiciones compactos
                     if (data.Terminos is { Count: > 0 })
                     {
-                        col.Item().PaddingTop(4).Column(terms =>
+                        col.Item().PaddingTop(3).Column(terms =>
                         {
-                            terms.Spacing(1.5f);
+                            terms.Spacing(1f);
                             foreach (var term in data.Terminos)
                             {
                                 terms.Item().Text(term)
-                                    .FontSize(8.6f)
-                                    .LineHeight(1.12f)
+                                    .FontSize(8.1f)
+                                    .LineHeight(1.06f)
                                     .FontColor("#0F172A");
                             }
                         });
                     }
 
                     // Firma alineada a la derecha
-                    col.Item().PaddingTop(8).AlignRight().Width(210).Column(sig =>
+                    col.Item().PaddingTop(6).AlignRight().Width(210).Column(sig =>
                     {
-                        sig.Item().Height(44).AlignCenter().AlignBottom().Element(el =>
+                        sig.Item().Height(40).AlignCenter().AlignBottom().Element(el =>
                         {
                             if (firma is not null)
-                                el.MaxHeight(42).MaxWidth(180).Image(firma).FitArea();
+                                el.MaxHeight(38).MaxWidth(180).Image(firma).FitArea();
                         });
                         sig.Item().Height(1.5f).Background("#0F172A");
-                        sig.Item().PaddingTop(2).AlignCenter().Text("FIRMA").FontSize(12).Bold();
+                        sig.Item().PaddingTop(2).AlignCenter().Text("FIRMA").FontSize(11.5f).Bold();
                     });
                 });
 
                 // Pie de página morado
-                page.Footer().PaddingTop(6).Background("#A21CAF").PaddingVertical(5).PaddingHorizontal(10).Column(footer =>
+                page.Footer().PaddingTop(5).Background("#A21CAF").PaddingVertical(5).PaddingHorizontal(10).Column(footer =>
                 {
                     footer.Item().AlignCenter()
                         .Text("16 de Agosto No. 101-D, Col. Reserva de San Roque, Esquina con prolongación Pablo Livas, Juárez N.L.")
@@ -158,7 +158,7 @@ public sealed class ContratoPdfGenerator
         {
             row.ConstantItem(labelWidth).AlignBottom().Text($"{label}:").Bold();
             row.RelativeItem().BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(value ?? string.Empty).FontSize(10.2f);
+                .Text(value ?? string.Empty).FontSize(10f);
         });
     }
 
@@ -171,11 +171,11 @@ public sealed class ContratoPdfGenerator
         {
             row.ConstantItem(w1).AlignBottom().Text($"{l1}:").Bold();
             row.RelativeItem(f1).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(v1 ?? string.Empty).FontSize(10.2f);
+                .Text(v1 ?? string.Empty).FontSize(10f);
 
             row.ConstantItem(w2 + 8).PaddingLeft(8).AlignBottom().Text($"{l2}:").Bold();
             row.RelativeItem(f2).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(v2 ?? string.Empty).FontSize(10.2f);
+                .Text(v2 ?? string.Empty).FontSize(10f);
         });
     }
 
@@ -189,15 +189,15 @@ public sealed class ContratoPdfGenerator
         {
             row.ConstantItem(w1).AlignBottom().Text($"{l1}:").Bold();
             row.RelativeItem(f1).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(v1 ?? string.Empty).FontSize(10.2f);
+                .Text(v1 ?? string.Empty).FontSize(10f);
 
             row.ConstantItem(w2 + 8).PaddingLeft(8).AlignBottom().Text($"{l2}:").Bold();
             row.RelativeItem(f2).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(v2 ?? string.Empty).FontSize(10.2f);
+                .Text(v2 ?? string.Empty).FontSize(10f);
 
             row.ConstantItem(w3 + 8).PaddingLeft(8).AlignBottom().Text($"{l3}:").Bold();
             row.RelativeItem(f3).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
-                .Text(v3 ?? string.Empty).FontSize(10.2f);
+                .Text(v3 ?? string.Empty).FontSize(10f);
         });
     }
 
