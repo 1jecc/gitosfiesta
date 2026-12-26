@@ -68,25 +68,23 @@ public partial class NuevoEventoPage : ContentPage
     {
         base.OnAppearing();
 
-        if (!_eventoId.HasValue && _inicializado)
-        {
-            LimpiarFormularioCompleto();
-        }
-
         if (!_inicializado)
         {
-            await CargarDatosInicialesAsync(); // <--- Cambia _asyncCargaInicial por esto
+            await CargarDatosInicialesAsync(forzarRecarga: true);
 
             if (_eventoId.HasValue)
-            {
                 await CargarDatosEventoPorIdAsync(_eventoId.Value);
-            }
             else
-            {
                 LimpiarFormularioCompleto();
-            }
 
             _inicializado = true;
+            return;
+        }
+
+        if (!_eventoId.HasValue)
+        {
+            LimpiarFormularioCompleto();
+            await CargarDatosInicialesAsync(forzarRecarga: true);
         }
     }
     private async Task ActualizarControlHorarioSegunFechaAsync(DateTime fecha)
@@ -218,14 +216,14 @@ public partial class NuevoEventoPage : ContentPage
 
         DatePickerFecha.MinimumDate = DateTime.Today.AddDays(15);
         DatePickerFecha.Date = DateTime.Today.AddDays(15);
+        _precioBasePaquete = 0;
+        _descuentoPromocion = 0;
+        _extrasSeleccionados.Clear();
 
-        if (ChkShowAnimador != null) ChkShowAnimador.IsChecked = false;
-        if (ChkDecoracionDeluxe != null) ChkDecoracionDeluxe.IsChecked = false;
-        if (ChkBotargaExtra != null) ChkBotargaExtra.IsChecked = false;
-        if (ChkShowPayaso != null) ChkShowPayaso.IsChecked = false;
-        if (ChkHoraExtra != null) ChkHoraExtra.IsChecked = false;
-        if (ChkRentaHoraExtra != null) ChkRentaHoraExtra.IsChecked = false;
+        DatePickerFecha.MinimumDate = DateTime.Today.AddDays(15);
+        DatePickerFecha.Date = DateTime.Today.AddDays(15);
 
+        LimpiarCheckBoxesExtras();
         _horaEntreSemanaSeleccionada = false;
         PickerHorario.SelectedIndex = -1;
         PickerHorario.ItemsSource = null;
@@ -251,12 +249,17 @@ public partial class NuevoEventoPage : ContentPage
         DatePickerFecha.DateSelected += OnFechaSelected;
     }
 
-    private async Task CargarDatosInicialesAsync()
+    private async Task CargarDatosInicialesAsync(bool forzarRecarga = false)
     {
         try
         {
             if (_supabaseClient == null) return;
-            if (_catalogoMisc != null && _catalogoMisc.Count > 0) return;
+
+            if (!forzarRecarga && _catalogoMisc != null && _catalogoMisc.Count > 0)
+            {
+                ConstruirControlesExtras(_extrasSeleccionados);
+                return;
+            }
 
             var response = await _supabaseClient
                 .From<MiscModel>()
@@ -264,6 +267,11 @@ public partial class NuevoEventoPage : ContentPage
                 .Get();
 
             _catalogoMisc = response.Models ?? new List<MiscModel>();
+
+            MainThread.BeginInvokeOnMainThread(() =>
+            {
+                ConstruirControlesExtras(_extrasSeleccionados);
+            });
         }
         catch (Exception ex)
         {
@@ -271,18 +279,98 @@ public partial class NuevoEventoPage : ContentPage
         }
     }
 
+    private readonly Dictionary<CheckBox, (string Nombre, decimal Precio)> _mapaCheckBoxesExtras = new();
+
     private void ConstruirControlesExtras(List<string> extrasPreSeleccionados)
     {
+        if (ContenedorExtrasDinamicos == null) return;
+
         _extrasSeleccionados = new List<string>(extrasPreSeleccionados ?? new List<string>());
 
-        if (ChkShowAnimador != null) ChkShowAnimador.IsChecked = _extrasSeleccionados.Contains("Show (1 animador y 1 botarga)");
-        if (ChkDecoracionDeluxe != null) ChkDecoracionDeluxe.IsChecked = _extrasSeleccionados.Contains("Decoración Deluxe");
-        if (ChkBotargaExtra != null) ChkBotargaExtra.IsChecked = _extrasSeleccionados.Contains("Botarga extra");
-        if (ChkShowPayaso != null) ChkShowPayaso.IsChecked = _extrasSeleccionados.Contains("Show de payaso");
-        if (ChkHoraExtra != null) ChkHoraExtra.IsChecked = _extrasSeleccionados.Contains("Hora extra");
-        if (ChkRentaHoraExtra != null) ChkRentaHoraExtra.IsChecked = _extrasSeleccionados.Contains("Renta de Hora Extra (Previa o Posterior)");
+        // Limpiar controles previos para evitar duplicados al recargar
+        foreach (var chk in _mapaCheckBoxesExtras.Keys)
+            chk.CheckedChanged -= OnExtraDinamicoCheckedChanged;
+
+        _mapaCheckBoxesExtras.Clear();
+        ContenedorExtrasDinamicos.Children.Clear();
+
+        var extrasCatalogo = (_catalogoMisc ?? new List<MiscModel>())
+            .Where(x =>
+                string.Equals(x.categoria, "EXTRA", StringComparison.OrdinalIgnoreCase) &&
+                x.enable &&
+                !string.IsNullOrWhiteSpace(x.value1))
+            .ToList();
+
+        foreach (var item in extrasCatalogo)
+        {
+            string nombre = item.value1.Trim();
+            decimal.TryParse(
+                item.value2,
+                System.Globalization.NumberStyles.Any,
+                System.Globalization.CultureInfo.InvariantCulture,
+                out decimal precio);
+
+            bool estaMarcado = _extrasSeleccionados.Any(e =>
+                string.Equals(e, nombre, StringComparison.OrdinalIgnoreCase) ||
+                nombre.StartsWith(e, StringComparison.OrdinalIgnoreCase));
+
+            var checkBox = new CheckBox
+            {
+                Color = Color.FromArgb("#00D2C4"),
+                IsChecked = estaMarcado,
+                VerticalOptions = LayoutOptions.Center
+            };
+
+            string textoEtiqueta = precio > 0 ? $"{nombre} (${precio:0.##})" : nombre;
+            var label = new Label
+            {
+                Text = textoEtiqueta,
+                TextColor = Color.FromArgb("#1E293B"),
+                FontSize = 13,
+                VerticalOptions = LayoutOptions.Center
+            };
+
+            var fila = new HorizontalStackLayout
+            {
+                Spacing = 12,
+                VerticalOptions = LayoutOptions.Center
+            };
+            fila.Children.Add(checkBox);
+            fila.Children.Add(label);
+
+            _mapaCheckBoxesExtras[checkBox] = (nombre, precio);
+            checkBox.CheckedChanged += OnExtraDinamicoCheckedChanged;
+
+            ContenedorExtrasDinamicos.Children.Add(fila);
+        }
+
+        RecalcularExtrasSeleccionados();
     }
 
+    private void OnExtraDinamicoCheckedChanged(object? sender, CheckedChangedEventArgs e)
+    {
+        RecalcularExtrasSeleccionados();
+        OnExtraCheckedChanged(sender, e);
+    }
+
+    private void RecalcularExtrasSeleccionados()
+    {
+        _extrasSeleccionados.Clear();
+        decimal totalExtras = 0;
+
+        foreach (var (chk, info) in _mapaCheckBoxesExtras)
+        {
+            if (chk.IsChecked)
+            {
+                _extrasSeleccionados.Add(info.Nombre);
+                totalExtras += info.Precio;
+            }
+        }
+
+        // Si usas un campo acumulado para extras en CalcularPrecioTotalConExtras(), asígnalo aquí:
+        // _totalExtras = totalExtras;
+        CalcularPrecioTotalConExtras();
+    }
     private void OnExtraCheckedChanged(object sender, CheckedChangedEventArgs e)
     {
         if (sender is CheckBox checkBox && checkBox.Parent is HorizontalStackLayout layout)
@@ -492,22 +580,38 @@ public partial class NuevoEventoPage : ContentPage
         bool esEntreSemana = !_esFinDeSemana;
         int.TryParse(TxtNumeroPersonas.Text, out int numPersonas);
 
-        bool aplicaPromocion = esEntreSemana && numPersonas > 40;
+        var promocionesCandidatas = _catalogoMisc
+            .Where(x =>
+                string.Equals(x.categoria, "PROMOCIONES", StringComparison.OrdinalIgnoreCase) &&
+                !string.IsNullOrWhiteSpace(x.value1) &&
+                x.enable &&
+                PromocionAplica(x.value1, esEntreSemana, numPersonas))
+            .Select(x => x.value1.Trim())
+            .Distinct()
+            .ToList();
+
+        bool aplicaPromocion = promocionesCandidatas.Count > 0;
 
         if (LayoutPromocion != null)
-        {
             LayoutPromocion.IsVisible = aplicaPromocion;
-        }
 
         if (aplicaPromocion)
         {
-            var promocionesDisponibles = _catalogoMisc
-                .Where(x => x.categoria == "PROMOCIONES")
-                .Select(x => x.value1)
-                .ToList();
+            string? seleccionPrevia = PickerPromocion.SelectedItem?.ToString();
 
-            PickerPromocion.ItemsSource = promocionesDisponibles;
+            PickerPromocion.ItemsSource = promocionesCandidatas;
             PickerPromocion.IsEnabled = true;
+
+            if (!string.IsNullOrWhiteSpace(seleccionPrevia) && promocionesCandidatas.Contains(seleccionPrevia))
+            {
+                PickerPromocion.SelectedItem = seleccionPrevia;
+            }
+            else
+            {
+                PickerPromocion.SelectedIndex = -1;
+                _descuentoPromocion = 0;
+                CalcularPrecioTotalConExtras();
+            }
         }
         else
         {
@@ -519,6 +623,38 @@ public partial class NuevoEventoPage : ContentPage
         }
     }
 
+    private static bool PromocionAplica(string textoPromo, bool esEntreSemana, int numPersonas)
+    {
+        string normalizado = textoPromo.ToUpperInvariant();
+
+        // Si menciona explícitamente días de fin de semana, exigir !_esFinDeSemana inverso si aplica
+        bool mencionaFinDeSemana = normalizado.Contains("SABADO") || normalizado.Contains("SÁBADO") ||
+                                    normalizado.Contains("DOMINGO") || normalizado.Contains("FIN DE SEMANA");
+        bool mencionaEntreSemana = normalizado.Contains("LUNES") || normalizado.Contains("MARTES") ||
+                                    normalizado.Contains("MIERCOLES") || normalizado.Contains("MIÉRCOLES") ||
+                                    normalizado.Contains("JUEVES") || normalizado.Contains("VIERNES") ||
+                                    normalizado.Contains("ENTRE SEMANA");
+
+        if (mencionaEntreSemana && !esEntreSemana) return false;
+        if (mencionaFinDeSemana && esEntreSemana) return false;
+
+        // Buscar umbral de personas en el texto (ej. "70 personas" o "mayor a 40 personas")
+        var match = System.Text.RegularExpressions.Regex.Match(
+            normalizado,
+            @"(?:MAYOR\s+A|MINIMO|MÍNIMO|DE|A)\s*(\d+)\s*PERSONAS?");
+
+        if (match.Success && int.TryParse(match.Groups[1].Value, out int minimoPersonas))
+        {
+            // Si no especificó día en el texto, conservar la regla base de entre semana
+            if (!mencionaEntreSemana && !mencionaFinDeSemana && !esEntreSemana)
+                return false;
+
+            return numPersonas >= minimoPersonas;
+        }
+
+        // Regla por defecto del salón
+        return esEntreSemana && numPersonas > 40;
+    }
     private void OnPromocionSelectedIndexChanged(object sender, EventArgs e)
     {
         _descuentoPromocion = 0;
@@ -664,6 +800,16 @@ public partial class NuevoEventoPage : ContentPage
             LblSaldo.Text = "$0.00";
         }
     }
+
+    private void LimpiarCheckBoxesExtras()
+    {
+        foreach (var chk in _mapaCheckBoxesExtras.Keys)
+            chk.IsChecked = false;
+
+        _extrasSeleccionados.Clear();
+        // Si tienes un campo acumulado de extras, reinícialo aquí también:
+        // _totalExtras = 0;
+    }
     public void LimpiarFormularioDespuesDeExito()
     {
         // Permitimos limpiar incluso si _eventoId es nulo (modo nuevo evento)
@@ -681,12 +827,14 @@ public partial class NuevoEventoPage : ContentPage
         DatePickerFecha.MinimumDate = DateTime.Today.AddDays(15);
         DatePickerFecha.Date = DateTime.Today.AddDays(15);
 
-        if (ChkShowAnimador != null) ChkShowAnimador.IsChecked = false;
-        if (ChkDecoracionDeluxe != null) ChkDecoracionDeluxe.IsChecked = false;
-        if (ChkBotargaExtra != null) ChkBotargaExtra.IsChecked = false;
-        if (ChkShowPayaso != null) ChkShowPayaso.IsChecked = false;
-        if (ChkHoraExtra != null) ChkHoraExtra.IsChecked = false;
-        if (ChkRentaHoraExtra != null) ChkRentaHoraExtra.IsChecked = false;
+        _precioBasePaquete = 0;
+        _descuentoPromocion = 0;
+        _extrasSeleccionados.Clear();
+
+        DatePickerFecha.MinimumDate = DateTime.Today.AddDays(15);
+        DatePickerFecha.Date = DateTime.Today.AddDays(15);
+
+        LimpiarCheckBoxesExtras();
 
         _horaEntreSemanaSeleccionada = false;
         PickerHorario.SelectedIndex = -1;

@@ -10,7 +10,7 @@ public sealed class ContratoPdfGenerator
     public byte[] Generate(ContratoPdfRequest data)
     {
         byte[]? logo = Decode(data.LogoBase64);
-        byte[]? watermark = Decode(data.WatermarkBase64);
+        byte[]? watermark = Decode(data.WatermarkBase64 ?? data.LogoBase64);
         byte[]? firma = Decode(data.FirmaBase64);
 
         return Document.Create(document =>
@@ -18,133 +18,186 @@ public sealed class ContratoPdfGenerator
             document.Page(page =>
             {
                 page.Size(PageSizes.Letter);
-                page.MarginTop(20);
-                page.MarginBottom(20);
-                page.MarginLeft(20);
-                page.MarginRight(20);
+                page.MarginTop(14);
+                page.MarginBottom(12);
+                page.MarginLeft(18);
+                page.MarginRight(18);
                 page.PageColor(Colors.White);
-                page.DefaultTextStyle(style => style.FontSize(13).FontColor(Colors.Black));
+                page.DefaultTextStyle(style => style
+                    .FontSize(10.5f)
+                    .FontColor("#0F172A"));
 
+                // Marca de agua centrada y suave detrás de todo
                 if (watermark is not null)
                 {
-                    page.Background().Layers(layers =>
-                    {
-                        layers.PrimaryLayer()
-                            .AlignCenter()
-                            .AlignBottom()
-                            .PaddingBottom(20)
-                            .Width(600)
-                            .Image(watermark)
-                            .FitArea();
-                    });
+                    page.Background()
+                        .AlignCenter()
+                        .AlignMiddle()
+                        .Width(360)
+                        .Element(e => e.Layers(l =>
+                        {
+                            l.PrimaryLayer().Image(watermark).FitArea();
+                            l.Layer().Background(Colors.White.WithAlpha(0.84f));
+                        }));
                 }
 
-                page.Content().Layers(layers =>
+                // Encabezado: Logo a la izquierda + Folio a la derecha
+                page.Header().PaddingBottom(8).Row(row =>
                 {
-                    layers.PrimaryLayer().Column(column =>
+                    row.RelativeItem().AlignLeft().AlignMiddle().Element(el =>
                     {
-                        column.Item().Row(row =>
-                        {
-                            row.RelativeItem().TranslateY(-55).AlignCenter().Column(logoColumn =>
-                            {
-                                if (logo is not null)
-                                    logoColumn.Item().Width(360).Height(250).Image(logo).FitArea();
-                            });
+                        if (logo is not null)
+                            el.MaxHeight(68).MaxWidth(240).Image(logo).FitArea();
+                        else
+                            el.Text("GITOS FIESTA").FontSize(20).Bold().FontColor("#A000A0");
+                    });
 
-                            row.AutoItem().TranslateY(-5).AlignRight().Column(folio =>
-                            {
-                                folio.Item().Border(1.5f).BorderColor(Colors.Grey.Lighten1)
-                                    .CornerRadius(8).Padding(8).Column(box =>
-                                    {
-                                        box.Item().Text("Folio:").FontSize(12).Bold();
-                                        box.Item().Text(data.Folio ?? $"#{data.EventoId}")
-                                            .FontSize(16).Bold().FontColor("#FF1493");
-                                    });
-                            });
+                    row.AutoItem().AlignRight().AlignTop().Border(1.5f)
+                        .BorderColor("#CBD5E1")
+                        .CornerRadius(10)
+                        .Background(Colors.White)
+                        .PaddingHorizontal(14)
+                        .PaddingVertical(6)
+                        .Column(folio =>
+                        {
+                            folio.Item().Text("Folio:").FontSize(10.5f).Bold().FontColor("#1E293B");
+                            folio.Item().Text(data.Folio ?? $"#{data.EventoId}")
+                                .FontSize(14).Bold().FontColor("#EC4899");
+                        });
+                });
+
+                // Cuerpo del contrato en flujo normal (sin traslapes)
+                page.Content().Column(col =>
+                {
+                    col.Spacing(5);
+
+                    // Fecha de contrato
+                    SingleLine(col, "Fecha de contrato", data.FechaContrato.ToString("dd/MM/yyyy HH:mm"), labelWidth: 118);
+
+                    // Nombre + Tel/Cel
+                    TwoCols(col,
+                        "Nombre", data.NombreCliente, 58, 1.7f,
+                        "Tel/Cel", data.TelefonoCliente, 52, 1f);
+
+                    // Evento + Fecha + Hora
+                    ThreeCols(col,
+                        "Evento", data.TipoEvento, 52, 1.25f,
+                        "Fecha", data.FechaEvento.ToString("dd/MM/yyyy"), 46, 1f,
+                        "Hora", data.HoraEvento.ToString(@"hh\:mm"), 38, 0.75f);
+
+                    // No. personas + Menú
+                    TwoCols(col,
+                        "No. personas", data.NumeroPersonas.ToString(), 82, 0.8f,
+                        "Menú", data.Menu, 44, 1.6f);
+
+                    // Precio + Anticipo + Saldo
+                    ThreeCols(col,
+                        "Precio", $"${data.Precio:N2}", 48, 1f,
+                        "Anticipo", $"${data.Anticipo:N2}", 56, 1f,
+                        "Saldo", $"${data.Saldo:N2}", 44, 1f);
+
+                    // Promoción
+                    SingleLine(col, "Promoción", data.Promocion, labelWidth: 74);
+
+                    // Observaciones con renglones
+                    col.Item().PaddingTop(3).Column(obs =>
+                    {
+                        obs.Item().Text("OBSERVACIONES:").FontSize(10.5f).Bold();
+                        obs.Item().PaddingTop(2).Border(1).BorderColor("#1E293B").Padding(6).Column(box =>
+                        {
+                            box.Item().MinHeight(34).Text(data.Observaciones ?? string.Empty).FontSize(10);
                         });
                     });
 
-                    layers.Layer().Column(column =>
+                    // Términos y condiciones compactos
+                    if (data.Terminos is { Count: > 0 })
                     {
-                        column.Item().TranslateY(135).Column(info =>
+                        col.Item().PaddingTop(4).Column(terms =>
                         {
-                            info.Spacing(6);
-                            Field(info, "Fecha de contrato", data.FechaContrato.ToString("dd/MM/yyyy HH:mm"));
-                            Pair(info, "Nombre", data.NombreCliente, "Tel/Cel", data.TelefonoCliente);
-                            Pair(info, "Evento", data.TipoEvento, "Fecha", data.FechaEvento.ToString("dd/MM/yyyy"), "Hora", data.HoraEvento.ToString(@"hh\:mm"));
-                            Pair(info, "No. personas", data.NumeroPersonas.ToString(), "Menú", data.Menu);
-                            Pair(info, "Precio", $"${data.Precio:N2}", "Anticipo", $"${data.Anticipo:N2}", "Saldo", $"${data.Saldo:N2}");
-                            Field(info, "Promoción", data.Promocion);
-
-                            info.Item().PaddingTop(4).Column(observaciones =>
+                            terms.Spacing(1.5f);
+                            foreach (var term in data.Terminos)
                             {
-                                observaciones.Spacing(4);
-                                observaciones.Item().Text("OBSERVACIONES:").Bold().FontSize(13);
-                                observaciones.Item().Layers(lines =>
-                                {
-                                    lines.PrimaryLayer().Column(lineColumn =>
-                                    {
-                                        lineColumn.Spacing(18);
-                                        for (var i = 0; i < 4; i++)
-                                            lineColumn.Item().Height(1).BorderBottom(1).BorderColor(Colors.Black);
-                                    });
-                                    if (!string.IsNullOrWhiteSpace(data.Observaciones))
-                                        lines.Layer().PaddingTop(1).Text(data.Observaciones).FontSize(12).LineHeight(1.5f);
-                                });
-                            });
-
-                            if (data.Terminos.Count > 0)
-                            {
-                                info.Item().PaddingTop(4).Column(terms =>
-                                {
-                                    terms.Spacing(2);
-                                    foreach (var term in data.Terminos)
-                                        terms.Item().Text(term).FontSize(12).LineHeight(1);
-                                });
+                                terms.Item().Text(term)
+                                    .FontSize(8.6f)
+                                    .LineHeight(1.12f)
+                                    .FontColor("#0F172A");
                             }
-
-                            info.Item().PaddingTop(10).AlignRight().Width(240).Column(signature =>
-                            {
-                                if (firma is not null)
-                                    signature.Item().Width(200).Height(60).Image(firma).FitArea();
-                                signature.Item().Width(220).BorderBottom(1);
-                                signature.Item().AlignCenter().Text("FIRMA").Bold().FontSize(16);
-                            });
                         });
+                    }
+
+                    // Firma alineada a la derecha
+                    col.Item().PaddingTop(8).AlignRight().Width(210).Column(sig =>
+                    {
+                        sig.Item().Height(44).AlignCenter().AlignBottom().Element(el =>
+                        {
+                            if (firma is not null)
+                                el.MaxHeight(42).MaxWidth(180).Image(firma).FitArea();
+                        });
+                        sig.Item().Height(1.5f).Background("#0F172A");
+                        sig.Item().PaddingTop(2).AlignCenter().Text("FIRMA").FontSize(12).Bold();
                     });
                 });
 
-                page.Footer().Background("#A000A0").Padding(4).Column(footer =>
+                // Pie de página morado
+                page.Footer().PaddingTop(6).Background("#A21CAF").PaddingVertical(5).PaddingHorizontal(10).Column(footer =>
                 {
-                    footer.Item().AlignCenter().Text("16 de Agosto No. 101-D, Col. Reserva de San Roque, Esquina con prolongación Pablo Livas, Juárez N.L.").FontColor(Colors.Black).FontSize(11);
-                    footer.Item().AlignCenter().Text("Cel/Whatsapp 8119887387    facebook/GitosFiesta").FontColor(Colors.Black).FontSize(11).Bold();
+                    footer.Item().AlignCenter()
+                        .Text("16 de Agosto No. 101-D, Col. Reserva de San Roque, Esquina con prolongación Pablo Livas, Juárez N.L.")
+                        .FontSize(8.8f).FontColor("#0F172A");
+                    footer.Item().AlignCenter()
+                        .Text("Cel/Whatsapp 8119887387    facebook/GitosFiesta")
+                        .FontSize(9.2f).Bold().FontColor("#0F172A");
                 });
             });
         }).GeneratePdf();
     }
 
-    private static void Field(ColumnDescriptor column, string label, string? value)
+    private static void SingleLine(ColumnDescriptor col, string label, string? value, float labelWidth)
     {
-        column.Item().Row(row =>
+        col.Item().Row(row =>
         {
-            row.ConstantItem(120).Text($"{label}:").Bold();
-            row.RelativeItem().BorderBottom(1).Text(value ?? string.Empty);
+            row.ConstantItem(labelWidth).AlignBottom().Text($"{label}:").Bold();
+            row.RelativeItem().BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(value ?? string.Empty).FontSize(10.2f);
         });
     }
 
-    private static void Pair(ColumnDescriptor column, string label1, string? value1, string label2, string? value2, string? label3 = null, string? value3 = null)
+    private static void TwoCols(
+        ColumnDescriptor col,
+        string l1, string? v1, float w1, float f1,
+        string l2, string? v2, float w2, float f2)
     {
-        column.Item().Row(row =>
+        col.Item().Row(row =>
         {
-            row.ConstantItem(55).Text($"{label1}:").Bold();
-            row.RelativeItem(1).BorderBottom(1).Text(value1 ?? string.Empty);
-            row.ConstantItem(55).PaddingLeft(6).Text($"{label2}:").Bold();
-            row.RelativeItem(1).BorderBottom(1).Text(value2 ?? string.Empty);
-            if (label3 is not null)
-            {
-                row.ConstantItem(40).PaddingLeft(6).Text($"{label3}:").Bold();
-                row.RelativeItem(1).BorderBottom(1).Text(value3 ?? string.Empty);
-            }
+            row.ConstantItem(w1).AlignBottom().Text($"{l1}:").Bold();
+            row.RelativeItem(f1).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(v1 ?? string.Empty).FontSize(10.2f);
+
+            row.ConstantItem(w2 + 8).PaddingLeft(8).AlignBottom().Text($"{l2}:").Bold();
+            row.RelativeItem(f2).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(v2 ?? string.Empty).FontSize(10.2f);
+        });
+    }
+
+    private static void ThreeCols(
+        ColumnDescriptor col,
+        string l1, string? v1, float w1, float f1,
+        string l2, string? v2, float w2, float f2,
+        string l3, string? v3, float w3, float f3)
+    {
+        col.Item().Row(row =>
+        {
+            row.ConstantItem(w1).AlignBottom().Text($"{l1}:").Bold();
+            row.RelativeItem(f1).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(v1 ?? string.Empty).FontSize(10.2f);
+
+            row.ConstantItem(w2 + 8).PaddingLeft(8).AlignBottom().Text($"{l2}:").Bold();
+            row.RelativeItem(f2).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(v2 ?? string.Empty).FontSize(10.2f);
+
+            row.ConstantItem(w3 + 8).PaddingLeft(8).AlignBottom().Text($"{l3}:").Bold();
+            row.RelativeItem(f3).BorderBottom(1).BorderColor("#0F172A").PaddingHorizontal(4).PaddingBottom(1)
+                .Text(v3 ?? string.Empty).FontSize(10.2f);
         });
     }
 

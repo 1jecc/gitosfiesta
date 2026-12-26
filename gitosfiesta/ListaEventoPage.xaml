@@ -428,73 +428,107 @@
         </Grid>
 
         <!-- ========================================== -->
-        <!-- MODAL STAFF (Asignación Sobria)            -->
+        <!-- MODAL STAFF (Asignación Sobria - 1 Línea)  -->
         <!-- ========================================== -->
         <Grid x:Name="ModalAsignarPersonal" Grid.Row="0" Grid.RowSpan="2" BackgroundColor="#80000000" IsVisible="False">
             <ScrollView VerticalOptions="Center" HorizontalOptions="Center" Padding="15">
-                <Border BackgroundColor="White" Stroke="#CBD5E1" StrokeThickness="1" MaximumWidthRequest="500" Padding="24">
+                <Border BackgroundColor="White" Stroke="#CBD5E1" StrokeThickness="1" MaximumWidthRequest="540" Padding="22">
                     <Border.StrokeShape>
                         <shapes:RoundRectangle CornerRadius="16"/>
                     </Border.StrokeShape>
 
-                    <VerticalStackLayout Spacing="15">
+                    <VerticalStackLayout Spacing="12">
                         <Grid ColumnDefinitions="*, Auto" VerticalOptions="Center">
                             <Label Grid.Column="0" Text="Asignación de Personal" FontSize="18" FontAttributes="Bold" TextColor="#1E293B" VerticalOptions="Center"/>
-                            <Button Grid.Column="1" Text="✕" BackgroundColor="Transparent" TextColor="#64748B" FontAttributes="Bold" FontSize="16" HeightRequest="36" WidthRequest="36" Clicked="OnCerrarModalPersonalClicked" VerticalOptions="Center"/>
+                            <Button Grid.Column="1" Text="✕" BackgroundColor="Transparent" TextColor="#64748B" FontAttributes="Bold" FontSize="16" HeightRequest="34" WidthRequest="34" Clicked="OnCerrarModalPersonalClicked" VerticalOptions="Center"/>
                         </Grid>
 
                         <Label x:Name="LblPersonalRequeridoInfo" Text="Requerimiento de personal" FontSize="12" TextColor="#64748B" FontAttributes="Bold"/>
 
-                        <VerticalStackLayout Spacing="4">
-                            <Label Text="Asignar Cocinero" FontSize="13" FontAttributes="Bold" TextColor="#334155"/>
-                            <Frame BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerCocaine" Title="Selecciona Cocinero" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
-                        </VerticalStackLayout>
+                        <!-- Cocinero en una línea -->
+                        <Grid ColumnDefinitions="130, *" ColumnSpacing="10" VerticalOptions="Center">
+                            <Label Grid.Column="0" Text="Cocinero" FontSize="13" FontAttributes="Bold" TextColor="#334155" VerticalOptions="Center"/>
+                            <Border Grid.Column="1" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerCocaine" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
+                        </Grid>
 
-                        <Label x:Name="LblTituloMeseros" Text="Asignación de Meseros y Roles" FontSize="13" FontAttributes="Bold" TextColor="#334155"/>
+                        <Label x:Name="LblTituloMeseros" Text="Asignación de Meseros y Roles" FontSize="13" FontAttributes="Bold" TextColor="#334155" Margin="0,2,0,0"/>
 
+                        <!-- Mesero 1 -->
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                            <Frame Grid.Column="0" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerMesero1" Title="Mesero 1" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
-                            <Frame Grid.Column="1" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerRol1" Title="Rol Mesero 1" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
+                            <Border Grid.Column="0" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerMesero1" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerRol1" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
                         </Grid>
+
+                        <!-- Mesero 2 -->
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                            <Frame Grid.Column="0" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerMesero2" Title="Mesero 2" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
-                            <Frame Grid.Column="1" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerRol2" Title="Rol Mesero 2" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
+                            <Border Grid.Column="0" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerMesero2" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerRol2" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
                         </Grid>
+
+                        <!-- Mesero 3 -->
                         <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                            <Frame Grid.Column="0" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerMesero3" Title="Mesero 3" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
-                            <Frame Grid.Column="1" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                <Picker x:Name="PickerRol3" Title="Rol Mesero 3" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                            </Frame>
+                            <Border Grid.Column="0" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerMesero3" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
+                            <Border Grid.Column="1" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                <Border.StrokeShape>
+                                    <shapes:RoundRectangle CornerRadius="8"/>
+                                </Border.StrokeShape>
+                                <Picker x:Name="PickerRol3" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                            </Border>
                         </Grid>
+
+                        <!-- Mesero 4 -->
                         <VerticalStackLayout x:Name="GridMesero4" Spacing="4">
                             <Grid ColumnDefinitions="*, *" ColumnSpacing="8">
-                                <Frame Grid.Column="0" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                    <Picker x:Name="PickerMesero4" Title="Mesero 4" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                                </Frame>
-                                <Frame Grid.Column="1" BorderColor="#CBD5E1" CornerRadius="8" Padding="6" BackgroundColor="#F8FAFC" HasShadow="False" HeightRequest="42">
-                                    <Picker x:Name="PickerRol4" Title="Rol Mesero 4" TextColor="#1E293B" BackgroundColor="Transparent" VerticalOptions="Center"/>
-                                </Frame>
+                                <Border Grid.Column="0" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                    <Border.StrokeShape>
+                                        <shapes:RoundRectangle CornerRadius="8"/>
+                                    </Border.StrokeShape>
+                                    <Picker x:Name="PickerMesero4" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                                </Border>
+                                <Border Grid.Column="1" BackgroundColor="#F8FAFC" Stroke="#CBD5E1" StrokeThickness="1" Padding="8,0" HeightRequest="38">
+                                    <Border.StrokeShape>
+                                        <shapes:RoundRectangle CornerRadius="8"/>
+                                    </Border.StrokeShape>
+                                    <Picker x:Name="PickerRol4" Title="" TextColor="#0F172A" FontSize="13" BackgroundColor="Transparent" HorizontalOptions="Fill" VerticalOptions="Center" Margin="0,-4,0,0"/>
+                                </Border>
                             </Grid>
                         </VerticalStackLayout>
 
-                        <Button Text="Guardar Asignación" BackgroundColor="#1E293B" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="45" Clicked="OnGuardarPersonalClicked" Margin="0,5,0,0"/>
+                        <Button Text="Guardar Asignación" BackgroundColor="#1E293B" TextColor="White" FontAttributes="Bold" CornerRadius="8" HeightRequest="42" Clicked="OnGuardarPersonalClicked" Margin="0,4,0,0"/>
                     </VerticalStackLayout>
                 </Border>
             </ScrollView>
         </Grid>
-
         <!-- ========================================== -->
         <!-- MODAL VER STAFF (Lista Sobria)             -->
         <!-- ========================================== -->
